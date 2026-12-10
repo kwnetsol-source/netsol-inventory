@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d16">
+  <title>NETSOL | Inventory Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div id="toast" class="toast" role="status"></div>
+  <section id="setup-screen" class="setup-screen hidden">
+    <div class="setup-card">
+      <div class="brand-mark">N</div><p class="eyebrow">NETSOL INVENTORY</p>
+      <h1>Connect your workspace</h1>
+      <p class="muted">Add your Supabase project URL and publishable anon key. These values are safe for a browser when RLS is configured correctly.</p>
+      <label>Supabase Project URL<input id="config-url" placeholder="https://xxxxxxxx.supabase.co"></label>
+      <label>Supabase anon / publishable key<textarea id="config-key" rows="3" placeholder="eyJ... or sb_publishable_..."></textarea></label>
+      <button id="save-config" class="btn btn-gold full">Connect Supabase</button>
+      <p class="tiny muted">Configuration is saved in this browser only. Do not enter a service_role or secret key.</p>
+    </div>
+  </section>
+
+  <section id="auth-screen" class="auth-screen hidden">
+    <div class="auth-visual">
+      <div class="auth-brand"><span class="brand-mark">N</span><span>NETSOL <small>INVENTORY CONTROL</small></span></div>
+      <div class="auth-message"><p class="eyebrow">INVENTORY. CONTROLLED.</p><h1>Every asset.<br><em>Accounted for.</em></h1><p>One workspace for products, stock movements and operational visibility.</p></div>
+      <div class="auth-footer">SECURE BUSINESS WORKSPACE · KUWAIT</div>
+    </div>
+    <div class="auth-panel">
+      <div class="auth-form">
+        <p class="eyebrow">WELCOME BACK</p><h2>Sign in to NETSOL</h2><p class="muted">Use your authorized company account.</p>
+        <label>Email address<input id="login-email" type="email" autocomplete="username" placeholder="name@company.com"></label>
+        <label>Password<input id="login-password" type="password" autocomplete="current-password" placeholder="Your password"></label>
+        <button id="login-btn" class="btn btn-gold full">Sign in <span>→</span></button>
+        <p class="tiny muted">Accounts are created and approved by your administrator.</p>
+        <button id="change-config" class="text-btn">Change Supabase connection</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="side-brand"><span class="brand-mark">N</span><div><b>NETSOL</b><small>INVENTORY CONTROL</small></div></div>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="nav">
+        <button class="nav-link active" data-page="dashboard"><span>◫</span> Overview</button>
+        <button class="nav-link" data-page="products"><span>▦</span> Inventory</button>
+        <button class="nav-link" data-page="transactions"><span>⇄</span> Stock movements</button>
+        <button class="nav-link" data-page="reports"><span>▤</span> Reports</button>
+        <button class="nav-link admin-only" data-page="settings"><span>⚙</span> Settings</button>
+      </nav>
+      <div class="sidebar-bottom"><div class="side-note"><span class="pulse"></span><div><b>Cloud connected</b><small>Supabase database</small></div></div><button id="logout-btn" class="logout-btn">↪ &nbsp; Sign out</button></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button id="menu-toggle" class="icon-btn mobile-menu">☰</button>
+        <div><p class="eyebrow" id="page-kicker">WORKSPACE / OVERVIEW</p><h2 id="page-title">Dashboard</h2></div>
+        <div class="top-actions"><div class="top-date" id="today-label"></div><div class="user-chip"><div class="avatar" id="user-avatar">N</div><div><b id="user-name">NETSOL User</b><small id="user-role">STAFF</small></div></div></div>
+      </header>
+
+      <section id="page-dashboard" class="page active">
+        <div class="welcome-row"><div><h3>Inventory overview</h3><p class="muted">A live snapshot of your store operations.</p></div><button class="btn btn-gold admin-only" data-open-product>＋ Add product</button></div>
+        <div class="stats-grid">
+          <article class="stat-card"><div class="stat-top"><span>Total products</span><i>▦</i></div><strong id="stat-products">—</strong><small>Unique product records</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Total stock quantity</span><i>◫</i></div><strong id="stat-qty">—</strong><small>Units across locations</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Inventory value</span><i>◇</i></div><strong id="stat-cost">—</strong><small>Quantity × unit cost</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Potential sales value</span><i>↗</i></div><strong id="stat-selling">—</strong><small>Quantity × selling price</small></article>
+        </div>
+        <div class="dashboard-grid">
+          <article class="panel"><div class="panel-head"><div><h3>Stock health</h3><p class="muted">Product availability summary</p></div><span class="live-tag">LIVE DATA</span></div><div class="health-list"><div class="health-item"><span class="health-dot green"></span><span>In stock</span><b id="health-in">—</b></div><div class="health-track"><i id="bar-in" class="green-bg"></i></div><div class="health-item"><span class="health-dot amber"></span><span>Low stock</span><b id="health-low">—</b></div><div class="health-track"><i id="bar-low" class="amber-bg"></i></div><div class="health-item"><span class="health-dot red"></span><span>Out of stock</span><b id="health-out">—</b></div><div class="health-track"><i id="bar-out" class="red-bg"></i></div></div></article>
+          <article class="panel"><div class="panel-head"><div><h3>Quick actions</h3><p class="muted">Common inventory tasks</p></div></div><div class="quick-actions"><button data-open-product class="quick-action admin-only"><span>＋</span><b>Add product</b><small>Create a product record</small></button><button data-open-stock class="quick-action"><span>⇄</span><b>Record movement</b><small>Stock in or stock out</small></button><button data-page-link="reports" class="quick-action"><span>▤</span><b>View reports</b><small>Review inventory data</small></button></div></article>
+        </div>
+        <article class="panel"><div class="panel-head"><div><h3>Recent stock activity</h3><p class="muted">Latest recorded movements</p></div><button class="text-btn" data-page-link="transactions">View all →</button></div><div class="table-wrap"><table><thead><tr><th>DATE</th><th>PRODUCT</th><th>TYPE</th><th>QUANTITY</th><th>REFERENCE</th><th>USER</th></tr></thead><tbody id="recent-activity"><tr><td colspan="6" class="empty">Loading activity…</td></tr></tbody></table></div></article>
+      </section>
+
+      <section id="page-products" class="page">
+        <div class="page-toolbar"><div><h3>Product inventory</h3><p class="muted">Manage your IT, ELV, CCTV and general store materials.</p></div><button class="btn btn-gold admin-only" data-open-product>＋ Add product</button></div>
+        <div class="filter-panel"><div class="search-box"><span>⌕</span><input id="product-search" placeholder="Search RefID, product name or part number…"></div><select id="filter-system"><option value="">All systems</option></select><select id="filter-location"><option value="">All locations</option></select><select id="filter-status"><option value="">All statuses</option><option>In Stock</option><option>Low Stock</option><option>Out of Stock</option></select><button id="reset-filters" class="btn btn-outline">Reset</button></div>
+        <div class="table-meta"><span id="product-count">0 products</span><div><button id="export-csv" class="btn btn-outline btn-small">↓ Export CSV</button><label class="btn btn-outline btn-small import-label">↑ Import CSV<input id="import-csv" type="file" accept=".csv,text/csv" hidden></label><button onclick="window.print()" class="btn btn-outline btn-small">Print</button></div></div>
+        <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>REF ID</th><th>PRODUCT</th><th>PART NUMBER</th><th>LOCATION</th><th>SYSTEM</th><th>MANUFACTURER</th><th>QTY</th><th>STATUS</th><th>UNIT COST</th><th>SELLING</th><th>ACTIONS</th></tr></thead><tbody id="products-body"><tr><td colspan="11" class="empty">Loading products…</td></tr></tbody></table></div></div>
+      </section>
+
+      <section id="page-transactions" class="page">
+        <div class="page-toolbar"><div><h3>Stock movements</h3><p class="muted">A permanent record of stock in, stock out and adjustments.</p></div><button class="btn btn-gold" data-open-stock>＋ Record movement</button></div>
+        <div class="filter-panel"><div class="search-box"><span>⌕</span><input id="transaction-search" placeholder="Search product, reference or note…"></div><select id="transaction-type"><option value="">All movement types</option><option>STOCK_IN</option><option>STOCK_OUT</option><option>ADJUSTMENT</option><option>TRANSFER</option></select></div>
+        <div class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>DATE</th><th>PRODUCT</th><th>TYPE</th><th>QUANTITY</th><th>FROM / TO</th><th>REFERENCE</th><th>NOTES</th><th>RECORDED BY</th></tr></thead><tbody id="transactions-body"><tr><td colspan="8" class="empty">Loading transactions…</td></tr></tbody></table></div></div>
+      </section>
+
+      <section id="page-reports" class="page">
+        <div class="page-toolbar"><div><h3>Inventory reports</h3><p class="muted">Export current inventory and review stock exceptions.</p></div><button id="report-export" class="btn btn-gold">↓ Export report CSV</button></div>
+        <div class="stats-grid report-stats"><article class="stat-card"><div class="stat-top"><span>Low stock items</span><i>!</i></div><strong id="report-low">—</strong><small>At or below minimum level</small></article><article class="stat-card"><div class="stat-top"><span>Out of stock</span><i>⊘</i></div><strong id="report-out">—</strong><small>Quantity is zero</small></article><article class="stat-card"><div class="stat-top"><span>Manufacturers</span><i>▤</i></div><strong id="report-makers">—</strong><small>Distinct manufacturers</small></article><article class="stat-card"><div class="stat-top"><span>Locations</span><i>⌖</i></div><strong id="report-locations">—</strong><small>Distinct storage locations</small></article></div>
+        <div class="dashboard-grid"><article class="panel"><div class="panel-head"><div><h3>Low stock products</h3><p class="muted">Replenishment may be required.</p></div></div><div class="table-wrap"><table><thead><tr><th>PRODUCT</th><th>LOCATION</th><th>QTY</th><th>MINIMUM</th></tr></thead><tbody id="low-stock-body"></tbody></table></div></article><article class="panel"><div class="panel-head"><div><h3>Out of stock</h3><p class="muted">Products currently unavailable.</p></div></div><div class="table-wrap"><table><thead><tr><th>PRODUCT</th><th>PART NUMBER</th><th>LOCATION</th></tr></thead><tbody id="out-stock-body"></tbody></table></div></article></div>
+      </section>
+
+      <section id="page-settings" class="page">
+        <div class="page-toolbar"><div><h3>Administration</h3><p class="muted">Manage access and application reference data.</p></div></div>
+        <div class="dashboard-grid"><article class="panel"><div class="panel-head"><div><h3>User access</h3><p class="muted">Promote or disable registered users.</p></div></div><div class="table-wrap"><table><thead><tr><th>EMAIL</th><th>DISPLAY NAME</th><th>ROLE</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody id="users-body"></tbody></table></div></article><article class="panel"><div class="panel-head"><div><h3>Reference data</h3><p class="muted">Locations, systems and manufacturers are maintained from product records in this starter release.</p></div></div><p class="muted">Add or edit a product to introduce a new location, system or manufacturer. Existing values appear automatically in the inventory filters.</p></article></div>
+      </section>
+      <footer class="app-footer">NETSOL INVENTORY MANAGEMENT <span>SECURE CLOUD WORKSPACE</span></footer>
+    </main>
+  </div>
+
+  <dialog id="product-dialog" class="modal">
+    <form id="product-form" class="modal-form">
+      <div class="modal-head"><div><p class="eyebrow">PRODUCT CATALOGUE</p><h2 id="product-modal-title">Add product</h2></div><button type="button" class="close-btn" data-close="product-dialog">×</button></div>
+      <input type="hidden" id="p-id">
+      <div class="form-grid">
+        <label class="span-2">Product name *<input id="p-name" required maxlength="180" placeholder="e.g. IP Dome Camera"></label>
+        <label>Part number<input id="p-part" maxlength="120" placeholder="Model / SKU"></label>
+        <label>Manufacturer<input id="p-maker" maxlength="120" placeholder="Brand"></label>
+        <label>System / category<input id="p-system" maxlength="100" placeholder="CCTV / Networking / ELV"></label>
+        <label>Storage location<input id="p-location" maxlength="120" placeholder="Main Store / Rack A"></label>
+        <label>Opening quantity<input id="p-qty" type="number" min="0" step="1" value="0" required></label>
+        <label>Minimum stock level<input id="p-min" type="number" min="0" step="1" value="0" required></label>
+        <label>Unit cost (KWD)<input id="p-cost" type="number" min="0" step="0.001" value="0"></label>
+        <label>Selling price (KWD)<input id="p-price" type="number" min="0" step="0.001" value="0"></label>
+        <label class="span-2">Product image<input id="p-image" type="file" accept="image/png,image/jpeg,image/webp"></label>
+        <label class="span-2">Remarks<input id="p-remarks" maxlength="250" placeholder="Short remarks"></label>
+        <label class="span-2">Notes<textarea id="p-notes" rows="3" placeholder="Additional information"></textarea></label>
+      </div>
+      <p id="product-form-hint" class="tiny muted">Opening quantity is used only when creating a new product. Use Stock In / Stock Out for later changes.</p>
+      <div class="modal-actions"><button type="button" class="btn btn-outline" data-close="product-dialog">Cancel</button><button class="btn btn-gold" type="submit">Save product</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="stock-dialog" class="modal">
+    <form id="stock-form" class="modal-form">
+      <div class="modal-head"><div><p class="eyebrow">INVENTORY OPERATIONS</p><h2>Record stock movement</h2></div><button type="button" class="close-btn" data-close="stock-dialog">×</button></div>
+      <div class="form-grid">
+        <label class="span-2">Product *<select id="s-product" required><option value="">Select product</option></select></label>
+        <label>Movement type *<select id="s-type" required><option value="STOCK_IN">Stock In</option><option value="STOCK_OUT">Stock Out</option><option value="TRANSFER">Transfer location</option><option value="ADJUSTMENT">Adjustment (set actual qty)</option></select></label>
+        <label id="stock-qty-label">Quantity *<input id="s-qty" type="number" min="1" step="1" required></label>
+        <label id="stock-location-wrap" class="span-2">Location for movement<input id="s-location" maxlength="120" placeholder="Optional location / destination"></label>
+        <label class="span-2">Reference number<input id="s-reference" maxlength="100" placeholder="Delivery note / issue voucher"></label>
+        <label class="span-2">Notes<textarea id="s-notes" rows="3" placeholder="Reason or additional details"></textarea></label>
+      </div>
+      <p class="tiny muted" id="stock-current"></p>
+      <div class="modal-actions"><button type="button" class="btn btn-outline" data-close="stock-dialog">Cancel</button><button class="btn btn-gold" type="submit">Confirm movement</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="detail-dialog" class="modal"><div class="modal-form"><div class="modal-head"><div><p class="eyebrow">PRODUCT DETAILS</p><h2>Inventory item</h2></div><button class="close-btn" data-close="detail-dialog">×</button></div><div id="product-detail" class="detail-grid"></div><div class="modal-actions"><button class="btn btn-outline" data-close="detail-dialog">Close</button></div></div></dialog>
+</body>
+</html>
