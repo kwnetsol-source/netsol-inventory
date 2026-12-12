@@ -65,7 +65,7 @@
   function emptyRow(n,msg){return `<tr><td colspan="${n}" class="empty">${esc(msg)}</td></tr>`;}
   function renderProducts(){
     const q=$("product-search").value.toLowerCase(),sys=$("filter-system").value,loc=$("filter-location").value,st=$("filter-status").value;
-    const list=products.filter(p=>(!q||[p.ref_id,p.product_name,p.part_number].some(v=>String(v||"").toLowerCase().includes(q)))&&(!sys||p.system_name===sys)&&(!loc||p.location===loc)&&(!st||statusOf(p)===st));
+    const list=products.filter(p=>(!q||[p.ref_id,p.product_name,p.part_number,p.location,p.system_name,p.manufacturer].some(v=>String(v||"").toLowerCase().includes(q)))&&(!sys||p.system_name===sys)&&(!loc||p.location===loc)&&(!st||statusOf(p)===st));
     $("product-count").textContent=`${list.length} of ${products.length} products`;
     $("products-body").innerHTML=list.map(p=>`<tr><td><b>${esc(p.ref_id)}</b></td><td>${esc(p.product_name)}</td><td>${esc(p.part_number||"—")}</td><td>${esc(p.location||"—")}</td><td>${esc(p.system_name||"—")}</td><td>${esc(p.manufacturer||"—")}</td><td><b>${fmt(p.quantity)}</b></td><td>${statusPill(p)}</td><td>${money(p.unit_cost)}</td><td>${money(p.selling_price)}</td><td><div class="row-actions"><button data-view="${p.id}">View</button>${isAdmin()?`<button data-edit="${p.id}">Edit</button><button data-delete="${p.id}">Del</button>`:""}</div></td></tr>`).join("")||emptyRow(11,"No products match your search.");
   }
