@@ -64,8 +64,14 @@
   function statusPill(p){let s=statusOf(p),c=s==="In Stock"?"status-in":s==="Low Stock"?"status-low":"status-out";return `<span class="status-pill ${c}">${s}</span>`;}
   function emptyRow(n,msg){return `<tr><td colspan="${n}" class="empty">${esc(msg)}</td></tr>`;}
   function renderProducts(){
-    const q=$("product-search").value.toLowerCase(),sys=$("filter-system").value,loc=$("filter-location").value,st=$("filter-status").value;
-    const list=products.filter(p=>(!q||[p.ref_id,p.product_name,p.part_number,p.location,p.system_name,p.manufacturer].some(v=>String(v||"").toLowerCase().includes(q)))&&(!sys||p.system_name===sys)&&(!loc||p.location===loc)&&(!st||statusOf(p)===st));
+    const q=$("product-search").value.trim().toLocaleLowerCase();
+    const sys=$("filter-system").value,loc=$("filter-location").value,maker=$("filter-manufacturer").value,st=$("filter-status").value;
+    const searchableFields=p=>[p.ref_id,p.product_name,p.part_number,p.location,p.system_name,p.manufacturer];
+    const list=products.filter(p=>
+      (!q||searchableFields(p).some(v=>String(v??"").trim().toLocaleLowerCase().includes(q))) &&
+      (!sys||p.system_name===sys) && (!loc||p.location===loc) &&
+      (!maker||p.manufacturer===maker) && (!st||statusOf(p)===st)
+    );
     $("product-count").textContent=`${list.length} of ${products.length} products`;
     $("products-body").innerHTML=list.map(p=>`<tr><td><b>${esc(p.ref_id)}</b></td><td>${esc(p.product_name)}</td><td>${esc(p.part_number||"—")}</td><td>${esc(p.location||"—")}</td><td>${esc(p.system_name||"—")}</td><td>${esc(p.manufacturer||"—")}</td><td><b>${fmt(p.quantity)}</b></td><td>${statusPill(p)}</td><td>${money(p.unit_cost)}</td><td>${money(p.selling_price)}</td><td><div class="row-actions"><button data-view="${p.id}">View</button>${isAdmin()?`<button data-edit="${p.id}">Edit</button><button data-delete="${p.id}">Del</button>`:""}</div></td></tr>`).join("")||emptyRow(11,"No products match your search.");
   }
@@ -84,7 +90,9 @@
   }
   function populateFilters(){
     const fill=(id,values,label)=>{const el=$(id),old=el.value;el.innerHTML=`<option value="">${label}</option>`+[...new Set(values.filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("");el.value=old;};
-    fill("filter-system",products.map(p=>p.system_name),"All systems");fill("filter-location",products.map(p=>p.location),"All locations");
+    fill("filter-system",products.map(p=>p.system_name),"All systems");
+    fill("filter-location",products.map(p=>p.location),"All locations");
+    fill("filter-manufacturer",products.map(p=>p.manufacturer),"All manufacturers");
   }
   function populateStockProducts(){
     $("s-product").innerHTML='<option value="">Select product</option>'+products.map(p=>`<option value="${p.id}">${esc(p.ref_id)} — ${esc(p.product_name)} (Qty: ${fmt(p.quantity)})</option>`).join("");
@@ -176,8 +184,13 @@
   $("logout-btn").addEventListener("click",async()=>{await supabase.auth.signOut();currentUser=null;currentProfile=null;showScreen("auth-screen");});
   $("change-config").addEventListener("click",()=>{localStorage.removeItem(cfgKey);showScreen("setup-screen");});
   $("product-form").addEventListener("submit",saveProduct);$("stock-form").addEventListener("submit",saveStock);
-  $("product-search").addEventListener("input",renderProducts);["filter-system","filter-location","filter-status"].forEach(id=>$(id).addEventListener("change",renderProducts));
-  $("reset-filters").addEventListener("click",()=>{$("product-search").value="";$("filter-system").value="";$("filter-location").value="";$("filter-status").value="";renderProducts();});
+  $("product-search").addEventListener("input",renderProducts);
+  ["filter-system","filter-location","filter-manufacturer","filter-status"].forEach(id=>$(id).addEventListener("change",renderProducts));
+  $("reset-filters").addEventListener("click",()=>{
+    $("product-search").value="";
+    ["filter-system","filter-location","filter-manufacturer","filter-status"].forEach(id=>$(id).value="");
+    renderProducts();
+  });
   $("transaction-search").addEventListener("input",renderTransactions);$("transaction-type").addEventListener("change",renderTransactions);
   $("export-csv").addEventListener("click",exportProducts);$("report-export").addEventListener("click",exportReport);
   $("import-csv").addEventListener("change",e=>{if(e.target.files[0])importCSV(e.target.files[0]);});
