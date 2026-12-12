@@ -133,7 +133,21 @@
     <form id="stock-form" class="modal-form">
       <div class="modal-head"><div><p class="eyebrow">INVENTORY OPERATIONS</p><h2>Record stock movement</h2></div><button type="button" class="close-btn" data-close="stock-dialog">×</button></div>
       <div class="form-grid">
-        <label class="span-2">Product *<select id="s-product" required><option value="">Select product</option></select></label>
+<label class="span-2">
+  Search Product (RefID / Product Name)
+  <input
+    type="search"
+    id="stock-product-search"
+    placeholder="Enter RefID or Product Name..."
+    autocomplete="off"
+  >
+</label>
+
+<label class="span-2">Product *
+  <select id="s-product" required>
+    <option value="">Select product</option>
+  </select>
+</label>
         <label>Movement type *<select id="s-type" required><option value="STOCK_IN">Stock In</option><option value="STOCK_OUT">Stock Out</option><option value="TRANSFER">Transfer location</option><option value="ADJUSTMENT">Adjustment (set actual qty)</option></select></label>
         <label id="stock-qty-label">Quantity *<input id="s-qty" type="number" min="1" step="1" required></label>
         <label id="stock-location-wrap" class="span-2">Location for movement<input id="s-location" maxlength="120" placeholder="Optional location / destination"></label>
