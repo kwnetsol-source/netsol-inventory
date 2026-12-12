@@ -94,9 +94,30 @@
     fill("filter-location",products.map(p=>p.location),"All locations");
     fill("filter-manufacturer",products.map(p=>p.manufacturer),"All manufacturers");
   }
-  function populateStockProducts(){
-    $("s-product").innerHTML='<option value="">Select product</option>'+products.map(p=>`<option value="${p.id}">${esc(p.ref_id)} — ${esc(p.product_name)} (Qty: ${fmt(p.quantity)})</option>`).join("");
+function populateStockProducts() {
+  const search = $("stock-product-search").value.trim().toLowerCase();
+
+  const filteredProducts = products.filter(p => {
+    const refID = String(p.ref_id || "").toLowerCase();
+    const productName = String(p.product_name || "").toLowerCase();
+
+    return refID.includes(search) || productName.includes(search);
+  });
+
+  $("s-product").innerHTML =
+    '<option value="">Select product</option>' +
+    filteredProducts.map(p =>
+      `<option value="${p.id}">
+        ${esc(p.ref_id)} — ${esc(p.product_name)}
+        (Qty: ${fmt(p.quantity)})
+      </option>`
+    ).join("");
+
+  if (filteredProducts.length === 0) {
+    $("s-product").innerHTML =
+      '<option value="">No matching products found</option>';
   }
+}
   async function loadUsers(){
     const {data,error}=await supabase.from("profiles").select("id,email,full_name,role,is_active").order("created_at");
     if(error){fail(error);return;}users=data||[];
@@ -132,7 +153,23 @@
     const fields={"Ref ID":p.ref_id,"Product name":p.product_name,"Part number":p.part_number,"Manufacturer":p.manufacturer,"System":p.system_name,"Location":p.location,"Quantity":fmt(p.quantity),"Minimum stock":fmt(p.min_stock),"Status":statusOf(p),"Unit cost":money(p.unit_cost),"Selling price":money(p.selling_price),"Remarks":p.remarks,"Notes":p.notes};
     $("product-detail").innerHTML=Object.entries(fields).map(([k,v])=>`<div class="detail-cell"><small>${esc(k)}</small><b>${esc(v||"—")}</b></div>`).join("");$("detail-dialog").showModal();
   }
-  function openStock(){ $("stock-form").reset();populateStockProducts();$("stock-current").textContent="Select a product to view its current quantity.";$("stock-dialog").showModal(); }
+function openStock(){
+  $("stock-form").reset();
+
+  $("stock-product-search").value = "";
+
+  populateStockProducts();
+
+  $("stock-current").textContent =
+    "Select a product to view its current quantity.";
+
+  $("stock-dialog").showModal();
+}
+$("stock-product-search").addEventListener("input", () => {
+  populateStockProducts();
+  $("stock-current").textContent =
+    "Select a product to view its current quantity.";
+});
   async function saveStock(e){
     e.preventDefault();const productId=$("s-product").value,type=$("s-type").value,qty=Number($("s-qty").value);
     if(!productId||!Number.isInteger(qty)||(type==="ADJUSTMENT"?qty<0:qty<1))return toast("Select a product and enter a valid whole-number quantity.",true);
